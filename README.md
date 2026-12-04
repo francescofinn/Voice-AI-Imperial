@@ -22,6 +22,10 @@ Open the local URL printed by Next.js. The frontend uses the Next.js App Router,
 
 Voice capture, model calls, document indexing and generated advice belong to later milestones. Draft questions use ephemeral component state. The demo has no application analytics or database connection.
 
+## FastAPI starter
+
+The [backend setup guide](backend/README.md) explains how to run the API and its tests without credentials or policy data. The [route inventory](docs/backend-routes.md) covers the three implemented routes and the planned student and operator APIs. The [coworker task](docs/source-routes-task.md) defines the next three source-reading endpoints.
+
 ## Project documents
 
 | Document | Decisions and deliverables |
