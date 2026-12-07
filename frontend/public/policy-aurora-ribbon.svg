@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 460" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="ribbon" x1="0%" x2="100%">
+      <stop offset="0%" stop-color="#d5e7ff" stop-opacity="0"/>
+      <stop offset="26%" stop-color="#a6c9f9" stop-opacity=".47"/>
+      <stop offset="56%" stop-color="#b9bbf5" stop-opacity=".5"/>
+      <stop offset="78%" stop-color="#b8d7ff" stop-opacity=".38"/>
+      <stop offset="100%" stop-color="#d9e6fb" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="mist" filterUnits="userSpaceOnUse" x="-120" y="-120" width="1680" height="700">
+      <feGaussianBlur stdDeviation="19"/>
+    </filter>
+    <filter id="soften" filterUnits="userSpaceOnUse" x="-120" y="-120" width="1680" height="700">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+  <path d="M-36 284C170 353 285 157 470 156s232 116 413 91 279-117 590-102"
+    fill="none" stroke="url(#ribbon)" stroke-width="76" opacity=".64" filter="url(#mist)"/>
+  <path d="M-36 290C170 316 308 108 489 157s220 115 396 80 289-111 588-91"
+    fill="none" stroke="url(#ribbon)" stroke-width="21" opacity=".58" filter="url(#soften)"/>
+  <path d="M-36 314C203 329 289 162 465 173s261 107 429 73 329-119 579-99"
+    fill="none" stroke="url(#ribbon)" stroke-width="13" opacity=".37" filter="url(#soften)"/>
+</svg>

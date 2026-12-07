@@ -1,0 +1,50 @@
+# Policy Desk integration handoff
+
+## Branches checked
+
+`git ls-remote --heads origin` returned `main` at `34c6c04` and `dev_shoaib` at `382247b`. Both matched the local remote-tracking refs. These were the only exposed remote heads at inspection time. Other branches were inspected through Git without checking them out.
+
+| Interface | Implemented in the inspected branches | Handoff needed |
+| --- | --- | --- |
+| Health and typed answers | Both branches expose `GET /health/live`, `GET /health/ready` and `POST /v1/answers`. Valid answer requests and readiness return `503 corpus_unavailable`. Invalid requests return `422`. | Connect retrieval, publish the success schema and confirm client identity and follow-up handling. |
+| Corpus | `dev_shoaib` adds ingestion and approval commands, a Postgres migration and a SQL `hybrid_search` function with year/programme filtering. Search returns approved current source versions and chunk IDs, headings, text, printed labels and viewer page indices. Text search works without vectors. Vector search needs matching embeddings. | Connect this server-side to FastAPI. Keep database access private. Define how reviewed versions are published to the pilot, pinned to a corpus release and served for historical citations. |
+| Sources | The frontend has a static library. `GET /v1/sources`, version detail and chunk detail are documented proposals. | Confirm source and chunk schemas, citation references and the authorization policy before replacing static source data or fetching excerpts. |
+| Voice | The frontend demo animates a waveform and timer with the microphone off. No inspected backend branch implements voice endpoints, session ownership, SDP negotiation or a session event stream. | Implement and confirm the signaling, event and verified audio contracts below. |
+
+The branches have no observed code-level overlap between the corpus implementation and these frontend changes. The runtime integration gaps are more important. The CLI connects using `DATABASE_URL`; FastAPI reserves `POLICY_DESK_SUPABASE_URL` and a publishable key. The migration enables RLS with no public read policies and restricts search RPC execution. The team must choose a least-privilege **server-side** connection appropriate for its FastAPI retrieval path. The migration's approved/current flags do not by themselves implement published-release manifests, historical citation eligibility or pilot roles. OpenAI and Supabase settings remain backend-only. FastAPI currently has origin allowlisting and no user authentication implementation.
+
+## Text setup
+
+Use `npm ci` in `frontend/` and `npm run dev -- --hostname 127.0.0.1`. With no environment variables, answers stay local and clearly labelled Preview. The voice demo and static source library work independently of FastAPI.
+
+To exercise the starter, set `NEXT_PUBLIC_POLICY_DESK_API_URL=http://127.0.0.1:8000` in `frontend/.env.local` and restart Next.js. See [the frontend env example](.env.example) and [the backend setup guide](../backend/README.md). This public setting accepts an HTTPS base URL or HTTP on loopback, including an optional deployment path prefix. Next.js inlines it at build time, so rebuild for a deployment change. Use the exact frontend origin in FastAPI's `POLICY_DESK_ALLOWED_ORIGINS` if it differs from the defaults. The client currently sends no credentials, refuses redirects, and only sends the question after the student submits it.
+
+The client sends `POST /v1/answers` with JSON `turn_id` (UUID), trimmed `question`, and optional `scope` (`programme`, `academic_year`, `entry_cohort`, `study_level`). The UI currently supplies no scope. Each retry reuses the same turn ID. The client distinguishes validation/access errors from retryable failures and times out after 30 seconds. Navigate away to cancel the browser request. Server work already in progress may continue, so server deduplication still matters. With the starter, submit a question and expect an unavailable message and a retry control. The connected mode does not fall back to a simulated answer on an API error.
+
+The route inventory describes `turn_id`, `status` (`answered`, `clarify`, `unsupported`), answer text, claim-to-citation links and a pinned corpus release. No implemented success schema was available. The provisional core decoder uses the JSON field `text` for that documented display text, validates the echoed turn ID and allowed status, and renders text safely. Confirm the exact field name in FastAPI OpenAPI. Replace or extend `decodeAnswer` in `src/lib/api-client.ts` with the agreed wire mapping. Map only approved citation data to the existing presentation model in `src/lib/conversation.ts`. In particular, confirm claim span/reference IDs, source and chunk IDs, release and edition fields, page label versus viewer page, excerpts and link construction. The UI can display structured answers and citation details when the decoder provides them. It currently shows the missing-sources state for decoded text without citations. A frontend follow-up is a new turn; conversation identity/context must be agreed before the client sends extra fields.
+
+## Voice adapter
+
+The documented routes are `POST /v1/voice/sessions` (SDP offer → SDP answer and opaque app session ID), `GET /v1/voice/sessions/{session_id}/events` (SSE), and `DELETE /v1/voice/sessions/{session_id}` (teardown). These are planned. Browser code makes no calls to these routes until a concrete adapter is supplied.
+
+`src/lib/voice-client.ts` defines an internal `VoiceAdapter` with typed negotiation, subscriptions, teardown and an optional remote audio verifier. Its event names are frontend types only. Implement the wire mapping in a client module and pass a stable adapter to `AssistantWorkspace` from a client wrapper. The workspace exposes **Start live voice** only with an adapter. Clicking it requests microphone access. It disables the outgoing track while negotiating, waits for ICE gathering and activates the microphone when the peer connects. Stopping or navigating away closes the peer, releases tracks and attempts server teardown. A permission grant or negotiation result that arrives after cancellation is cleaned up. The control shows permissions, connection, listening, processing, speaking and failure states. Listening and processing come from mapped service events, and speaking comes from actual playback. The simulator remains separately labelled.
+
+Before wiring the adapter, agree on:
+
+1. The exact SDP body, content type, answer and session ID fields, idempotency header and retry semantics. The browser module currently sends one complete offer after ICE gathering. Confirm non-trickle ICE support and ICE/STUN/TURN provisioning. Keep long-lived provider credentials on the server.
+2. Pilot session ownership and authentication for startup, SSE, approved audio and teardown. Confirm cookie versus bearer transport, CORS methods/headers (including `DELETE`), reconnect/replay semantics and server expiry for abandoned sessions. If startup is canceled before the browser receives a session ID, server expiry/idempotency must cover any upstream call already created.
+3. Event names, JSON schemas, ordered turn and response IDs, stream failures, transcript correction, interrupts and the normalized validated answer. Translate errors and closed streams into a terminal event, or recover within the adapter while respecting turn order. Only emit a completed voice turn once.
+4. Verified audio delivery. For WebRTC output, use the documented buffering/verification approach and correlate media completion with turn and response IDs. If the team chooses server-generated clips, fetch the owner-authorized, short-lived clip and validate it before emission. The browser plays only a `verified-audio` blob matching the latest accepted answer turn, and invalidates it on interruption or session end. It does not autoplay an unverified remote track. The adapter must discard stale and mismatched output before emission. Agree the supported codecs and test autoplay blocking; the control offers manual playback when browser playback is blocked.
+
+## After merge
+
+1. Run the frontend against the merged API with the public base URL and matching allowed origin. Check the OpenAPI request and successful response against the decoder, exercise all three success states and verify links against reviewed documents. Confirm access-denied, unavailable and retry behavior, plus follow-ups with the same session identity.
+2. Publish the final citation/voice contracts, then add the wire adapters on the frontend. Use HTTPS outside loopback. Test permission denial and late approval, startup cancellation, session teardown, ICE failure, SSE loss, duplicate events, interruption, delayed audio, playback blocked by browser policy and API timeouts. Verify that no unverified audio plays and microphone indicators match device activity on desktop and mobile.
+3. Run `npm run typecheck` and `npm run build`. The package has no separate test or lint script.
+
+For this change, both npm checks passed. Focused Node fixtures exercised preview isolation, request serialization, decoder states, rejection and retry handling, cancellation, and citation mapping. Stubbed browser media and peer connections exercised permission denial, late permission or negotiation after cancellation, connection state and microphone/session cleanup. No live API, physical microphone, WebRTC media path or audio playback was tested.
+
+## AI-assisted work record
+
+Codex compared advertised branch refs and inspected FastAPI, corpus SQL/CLI and project plans. Codex added `.env.example`, `src/lib/api-client.ts`, `src/lib/voice-client.ts` and `src/components/live-voice-control.tsx`. It updated `src/lib/conversation.ts`, `assistant-workspace.tsx`, `conversation-turn.tsx`, `message-composer.tsx` and `shell-header.tsx` for request state, user feedback and optional voice transport. It updated frontend documentation and ran build and integration-boundary checks. The voice adapter still requires a backend implementation and contract review.
+
