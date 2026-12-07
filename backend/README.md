@@ -1,6 +1,6 @@
-# Policy Desk API starter
+# Policy Desk API
 
-The API runs locally while the team collects and reviews policy documents. This increment validates incoming questions and exposes the state of the answer service. Its three routes make no network calls. The Next.js prototype runs independently.
+FastAPI can locate two sections of the BEng Computing 2026/27 entry programme specification using the team's existing Supabase corpus. Student requests use a read-only database login. Operator routes use a separate source register and credentials. The Next.js prototype runs independently.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ python3 -m venv .venv
 .venv/bin/python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open [interactive API docs](http://127.0.0.1:8000/docs) or [the OpenAPI schema](http://127.0.0.1:8000/openapi.json). They describe the **implemented** routes. See the [full route inventory](../docs/backend-routes.md) for proposed endpoints and the [source library task](../docs/source-routes-task.md) for the next contribution.
+Open [interactive API docs](http://127.0.0.1:8000/docs) or [the OpenAPI schema](http://127.0.0.1:8000/openapi.json). They describe the **implemented** routes. See the [full route inventory](../docs/backend-routes.md) for proposed endpoints and the source library assignment.
 
 ## Configuration
 
@@ -21,18 +21,78 @@ Open [interactive API docs](http://127.0.0.1:8000/docs) or [the OpenAPI schema](
 
 The browser origins setting enables requests from the Next.js development server on port 3000. Add the exact origin of any other preview you use. The reserved Supabase URL and publishable key will be used by the planned reader under row-level security. The hosted AI key and model IDs are reserved for later integrations. Supplying any of these settings alone does not activate retrieval or voice.
 
-## Try a request
+## Connect the answer reader
+
+1. Use a PostgreSQL 15+ database containing the team's existing `public.sources`, `public.source_versions` and `public.chunks` tables. As the corpus owner, run the following from the repository root. The migration creates a private citation view and a reader group. It reads the existing documents in place.
+
+   ```sh
+   psql "$MIGRATION_DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f supabase/migrations/202612070001_policy_answer_locations.sql
+   ```
+
+2. In the owner's psql session, create a dedicated login, set its password interactively, and grant it access to the view:
+
+   ```sql
+   CREATE ROLE policy_desk_g400_reader LOGIN INHERIT;
+   \password policy_desk_g400_reader
+   GRANT policy_desk_answer_reader TO policy_desk_g400_reader;
+   ALTER ROLE policy_desk_g400_reader SET default_transaction_read_only = on;
+   ```
+
+3. Set `POLICY_DESK_ANSWER_DATABASE_URL` in `backend/.env` or your deployment secret store to the reader's PostgreSQL connection string. For the Supabase session pooler, use the username `policy_desk_g400_reader.YOUR_PROJECT_REF` and the host shown in your project's Connect panel. Use `sslmode=verify-full` and point `sslrootcert` to the project's CA certificate as in `.env.example`. Restart FastAPI. A working reader can select the two section locators from `policy_answer_api.verified_locations`.
+
+The migration pins the verified PDF fingerprint, section markers and page numbers. Changing the document or withdrawing its approval removes the affected citations from the next read. This edition's reuse permission is recorded as unverified, so this pilot supplies navigation metadata. It makes no model calls and needs no embeddings.
+
+## Register and correct candidate sources
+
+These routes are for a trusted operator tool. Registration stores metadata only. Fetching, indexing, rights review and publication are separate steps. A registered source ID identifies the policy across editions. Future citation links use the immutable version ID and chunk ID.
+
+1. Apply `supabase/migrations/202612040001_source_registry.sql` from the repository root with the project migration owner. For example, run `psql "$MIGRATION_DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f supabase/migrations/202612040001_source_registry.sql`. The migration creates the private register and its restricted group role.
+2. Create a dedicated database login for the backend and grant it membership in `policy_desk_registrar`. In an owner psql session, for example, use `CREATE ROLE policy_desk_operator LOGIN INHERIT;`, set its password with `\password policy_desk_operator`, and run `GRANT policy_desk_registrar TO policy_desk_operator;`. The application uses this login. Store its direct or session-pooler DSN in `POLICY_DESK_REGISTRY_DATABASE_URL`. Use TLS for hosted connections. [Supabase connection options](https://supabase.com/docs/guides/database/connecting-to-postgres)
+3. Set `POLICY_DESK_OPERATOR_TOKEN` to a generated random token (at least 32 characters). The initial operator client represents one identity. Store the token on the operator side and the API server. Use HTTPS if exposing this service beyond loopback. Restart the API after configuration changes.
+
+With the same operator token available to your shell, try the calls below against a **development database**. Set `REGISTRATION_KEY` once for each new source. Reuse it for retries with the original body.
+
+```sh
+REGISTRATION_KEY=$(python3 -c 'import uuid; print(uuid.uuid4())')
+curl -i http://127.0.0.1:8000/v1/admin/sources \
+  -H "Authorization: Bearer $POLICY_DESK_OPERATOR_TOKEN" \
+  -H "Idempotency-Key: $REGISTRATION_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"canonical_url":"https://example.org/demo-policy","title":"Fictional demo policy","publisher":"Example university","scope":"Example cohort","permitted_uses":"Metadata only","collection_enabled":false}'
+```
+
+The response contains `source_id`. Set `SOURCE_ID` to that UUID to correct the registration:
+
+```sh
+curl -i -X PATCH "http://127.0.0.1:8000/v1/admin/sources/$SOURCE_ID" \
+  -H "Authorization: Bearer $POLICY_DESK_OPERATOR_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"scope":"2026/27 entry cohort"}'
+```
+
+A patch changes only supplied fields. Set an effective date to null to clear it. Collection can be disabled independently of the metadata retained in the register. The worker will need to verify permitted uses before fetching any candidate. The current API performs no downloads.
+
+## Try a student request
 
 ```sh
 curl -i http://127.0.0.1:8000/health/live
 curl -i http://127.0.0.1:8000/health/ready
 curl -i http://127.0.0.1:8000/v1/answers \
   -H 'Content-Type: application/json' \
-  -d '{"turn_id":"dda6b68a-d3c2-42b1-bbe5-bf7d70c57fb3","question":"Which resit rules apply to my course?","scope":{"programme":"Computing","entry_cohort":"2026/27"}}'
+  -d '{"turn_id":"dda6b68a-d3c2-42b1-bbe5-bf7d70c57fb3","question":"Where are the resit rules for BEng Computing students who entered in 2026/27?"}'
 ```
 
-Liveness returns 200. Readiness and valid answer requests return 503 with the code `corpus_unavailable`. Invalid requests return 422. The starter does not store questions. Use synthetic questions to test the local service.
+With the reader connected, readiness returns `200 {"status":"ready"}`. The sample answer links to **Resits**, printed page 11 and PDF viewer page 11. You can also ask “Where can I find the resit rules?” and send `"scope":{"programme":"BEng Computing","entry_cohort":"2026/27"}` in the same JSON object. An academic year alone does not establish when a student entered. Missing context prompts a clarification. Personal eligibility questions and other programmes receive an unsupported response. Both outcomes use HTTP 200.
+
+Liveness works without credentials. A missing connection, unreadable view or empty verified corpus returns `503 corpus_unavailable` from readiness and answers. Malformed requests return 422. The API does not persist student questions. See the [answer contract](../docs/backend-routes.md) for the full success payload.
 
 ## Test
 
-From `backend/`, run `.venv/bin/python -m unittest discover -s tests -v`. Tests exercise both health checks, question and scope validation, and origin handling. They run without external accounts, documents or a database.
+From `backend/`, run `.venv/bin/python -m unittest discover -s tests -v`. The HTTP contract tests run without external accounts or policy documents. For the database tests, use disposable PostgreSQL 15+ databases with these settings:
+
+| Setting | Test database access |
+| --- | --- |
+| `POLICY_DESK_TEST_EMPTY_CORPUS_DSN` | Owner of an empty database with permission to create tables, roles and test databases. The suite creates a synthetic corpus, applies the migration and checks access and withdrawal. |
+| `POLICY_DESK_TEST_ANSWER_READER_DSN` | Restricted login on the same disposable cluster that inherits the `policy_desk_answer_reader` role. Together with the owner setting this runs an HTTP request through the real database reader, then checks that withdrawing the source takes effect. |
+| `POLICY_DESK_TEST_ADMIN_DSN` | Owner of the disposable registry database with the source-register migration applied. |
+| `POLICY_DESK_TEST_REGISTRY_DSN` | Dedicated registry writer login on that registry database. |
