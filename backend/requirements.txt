@@ -3,3 +3,5 @@ pydantic>=2.10,<3
 pydantic-settings>=2.7,<3
 uvicorn>=0.32,<1
 psycopg[binary]>=3.2,<4
+# FastAPI 0.165.1 uses the pre-1.46 positional get_logger interface.
+opentelemetry-api<1.46

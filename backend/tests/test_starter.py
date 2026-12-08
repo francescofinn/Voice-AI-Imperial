@@ -9,7 +9,7 @@ from app.main import create_app
 
 class StarterTests(IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        settings = Settings(_env_file=None, allowed_origins=["http://localhost:3000"])
+        settings = Settings(_env_file=None, answer_database_url=None, allowed_origins=["http://localhost:3000"])
         self.client = AsyncClient(transport=ASGITransport(app=create_app(settings)), base_url="http://test")
         self.addAsyncCleanup(self.client.aclose)
         self.turn = {"turn_id": str(uuid4()), "question": "Which rules apply to my cohort?"}

@@ -12,11 +12,15 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         env_prefix="POLICY_DESK_",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     allowed_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )
+    operator_token: SecretStr | None = Field(default=None, min_length=32)
+    answer_database_url: SecretStr | None = Field(default=None, min_length=1)
+    registry_database_url: SecretStr | None = Field(default=None, min_length=1)
     supabase_url: AnyHttpUrl | None = None
     supabase_publishable_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None

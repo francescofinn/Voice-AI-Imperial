@@ -22,22 +22,16 @@ Open the local URL printed by Next.js. The frontend uses the Next.js App Router,
 
 Voice capture, model calls, document indexing and generated advice belong to later milestones. Draft questions use ephemeral component state. The demo has no application analytics or database connection.
 
-## FastAPI starter
+## FastAPI backend
 
-The [backend setup guide](backend/README.md) explains how to run the API and its tests without credentials or policy data. The [route inventory](docs/backend-routes.md) covers the three implemented routes and the planned student and operator APIs. The [coworker task](docs/source-routes-task.md) defines the next three source-reading endpoints.
+The first typed answer locates the Resits or Progression section for a BEng Computing student who entered in 2026/27. It returns the document, section, printed page and a direct PDF link. FastAPI reads reviewed citation locations from the existing Supabase corpus. The frontend still runs independently.
 
-## Project documents
+The [backend setup guide](backend/README.md) includes a sample question, the read-only database setup and the separate operator source register. The [route inventory](docs/backend-routes.md) documents endpoints, request parameters, responses and errors.
 
-| Document | Decisions and deliverables |
-| --- | --- |
-| [Project plan](docs/project-plan.md) | Five-person ownership, proposed six-week sequence, FastAPI contract, Supabase RAG pipeline, Realtime WebRTC, privacy review, deployment and QA gates |
-| [Policy collection proposal](docs/policy-sources.md) | Official starting URLs, proposed pilot scope, edition and reuse review, citation checks and update workflow |
-| [Imperial brand notes](docs/brand.md) | Verified colours, wordmark provenance and coursework-use assumptions |
-
-The first backend milestone is a typed answer to one canonical question with a reviewer-verified citation. Build out the three policy topics and verify abstention before enabling speech. The deployment target is a Vercel frontend, a FastAPI service with persistent connection support, and Supabase Postgres with pgvector.
+The next retrieval milestone is to review more editions, verify reuse permissions for excerpts, and test substantive questions across the three policy topics before enabling speech. The deployment target is a Vercel frontend, a FastAPI service with persistent connection support, and Supabase Postgres with pgvector.
 
 ## Frontend checks
 
 From `frontend/`, run `npm run typecheck` and `npm run build`. Serve the resulting production build with `npm start`. Commit the npm lockfile alongside dependency updates.
 
-Imperial’s wordmark is subject to the university’s terms, recorded in the brand notes. The Button and Dialog sources come from the shadcn/ui New York registry, with local import paths and scoped Radix packages. Its licence is included in `frontend/shadcn-LICENSE.md`.
+Imperial’s wordmark is subject to the university’s terms, recorded in the [brand notes](docs/brand.md). The Button and Dialog sources come from the shadcn/ui New York registry, with local import paths and scoped Radix packages. Its licence is included in `frontend/shadcn-LICENSE.md`.
