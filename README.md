@@ -16,8 +16,8 @@ Open the local URL printed by Next.js. The frontend uses the Next.js App Router,
 
 ## Try it
 
-- Start and end a simulated voice session. The waveform animates and the elapsed-time counter runs with the microphone off.
-- Select a suggested question, edit it in the text box and submit it. The page displays the draft locally. Select **Voice console** to return to the voice preview.
+- Type a question or pick a category to fill the composer. Press Enter to send or Shift+Enter for a new line. Chats stay in memory for the current tab and can be reopened with **Search chats**.
+- Use the microphone button in the composer to start and end the simulated **Voice demo**. The waveform animates and the elapsed-time counter runs with the microphone off.
 - Open **Source library** to inspect four official Imperial references. The BEng Computing example links to page 11 and identifies the entry cohort.
 
 Voice capture, model calls, document indexing and generated advice belong to later milestones. Draft questions use ephemeral component state. The demo has no application analytics or database connection.
@@ -33,5 +33,7 @@ The next retrieval milestone is to review more editions, verify reuse permission
 ## Frontend checks
 
 From `frontend/`, run `npm run typecheck` and `npm run build`. Serve the resulting production build with `npm start`. Commit the npm lockfile alongside dependency updates.
+
+See the [frontend development notes](frontend/README.md) for the component map, API handoff and verification steps.
 
 Imperial’s wordmark is subject to the university’s terms, recorded in the [brand notes](docs/brand.md). The Button and Dialog sources come from the shadcn/ui New York registry, with local import paths and scoped Radix packages. Its licence is included in `frontend/shadcn-LICENSE.md`.
