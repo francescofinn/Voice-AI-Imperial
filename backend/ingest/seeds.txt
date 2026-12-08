@@ -1,0 +1,42 @@
+# Start pages for collect.py:  <url> <depth>
+# depth 0 = only this page's document links, 1 = also follow sub-pages one level.
+
+# Central assessment policy (mitigating circumstances, late submission, resits, boards, misconduct)
+https://www.imperial.ac.uk/about/governance/academic-governance/academic-policy/exams-and-assessment/ 0
+https://www.imperial.ac.uk/about/governance/academic-governance/academic-policy/complaints-appeals-and-discipline/ 0
+https://www.imperial.ac.uk/about/governance/academic-governance/academic-policy/student-code-of-conduct/ 0
+https://www.imperial.ac.uk/about/governance/academic-governance/academic-policy/academic-calendar/ 0
+https://www.imperial.ac.uk/about/governance/academic-governance/academic-policy/admissions/ 0
+https://www.imperial.ac.uk/about/governance/academic-governance/academic-policy/placement-learning/ 0
+
+# Regulations (follows through to the undergraduate and postgraduate taught pages)
+https://www.imperial.ac.uk/about/governance/academic-governance/regulations/ 1
+https://www.imperial.ac.uk/about/governance/academic-governance/regulations/2026-27-academic-regulations-b/ 0
+
+# Student-facing guidance
+https://www.imperial.ac.uk/student-records-and-data/for-current-students/undergraduate-and-taught-postgraduate/exams-assessments-and-regulations/mitigating-circumstances/ 0
+https://www.imperial.ac.uk/student-records-and-data/for-current-students/undergraduate-and-taught-postgraduate/exams-assessments-and-regulations/ 1
+
+# Known documents from docs/policy-sources.md
+https://www.imperial.ac.uk/media/imperial-college/study/programme-specifications/computing/2627/G400-BEng-Computing-2026-27.pdf 0
+https://www.imperial.ac.uk/media/imperial-college/administration-and-support-services/registry/academic-governance/public/regulations/2025-26/Regulations_for_Taught_Programmes_2025_26-v1.0.pdf 0
+https://www.imperial.ac.uk/media/imperial-college/administration-and-support-services/registry/academic-governance/public/academic-policy/regulatory-information/ofs/Degree-Outcomes-Statement-2026_1.0.pdf 0
+
+# Programme specifications index (large). Uncomment to collect every programme spec.
+# https://www.imperial.ac.uk/staff/tools-and-reference/quality-assurance-enhancement/programme-information/programme-specifications/ 1
+# Fees and funding
+https://www.imperial.ac.uk/students/fees-and-funding/tuition-fees/ 1
+https://www.imperial.ac.uk/media/imperial-college/administration-and-support-services/tuition-fees/public/Tuition-Fee-Policy-1.3---May-2026.pdf 0
+
+# Visas and immigration (International Student Support)
+https://www.imperial.ac.uk/students/international-students/visas-and-immigration/ 1
+https://www.imperial.ac.uk/students/international-students/visas-and-immigration/student-route-visa/ 0
+https://www.imperial.ac.uk/students/international-students/visas-and-immigration/visa-responsibilities/ 0
+https://www.imperial.ac.uk/students/international-students/visas-and-immigration/changes-to-course-of-study/ 0
+https://www.imperial.ac.uk/media/imperial-college/administration-and-support-services/registry/Visa-Compliance-Guidance.pdf 0
+
+# Wellbeing and support
+https://www.imperial.ac.uk/student-support-zone/ 1
+https://www.imperial.ac.uk/student-support-zone/common-concerns/ 1
+https://www.imperial.ac.uk/disability-advisory-service/ 1
+https://www.imperial.ac.uk/counselling/ 1
