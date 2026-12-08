@@ -1,41 +1,30 @@
-from typing import Annotated, Literal
-from uuid import UUID
+from typing import Literal
 
-from fastapi import FastAPI, status
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
+from .admin_sources import router as admin_sources_router
+from .answer_models import AnswerRequest
+from .answer_store import CorpusUnavailableError, read_locations
 from .config import Settings
-
-
-ScopeText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
-Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1500)]
-
-
-class AcademicScope(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    programme: ScopeText | None = None
-    academic_year: ScopeText | None = None
-    entry_cohort: ScopeText | None = None
-    study_level: ScopeText | None = None
-
-
-class AnswerRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    turn_id: UUID
-    question: Question
-    scope: AcademicScope | None = None
+from .policy_answers import PolicyAnswer, answer_question
 
 
 class Liveness(BaseModel):
     status: Literal["ok"] = "ok"
 
 
+class Readiness(BaseModel):
+    status: Literal["ready"] = "ready"
+
+
 class CorpusUnavailable(BaseModel):
     code: Literal["corpus_unavailable"] = "corpus_unavailable"
-    message: str = "Policy answers require a published corpus and a connected retriever."
+    message: str = "The verified policy locations are currently unavailable."
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -45,25 +34,44 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "Authorization"],
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Content-Type", "Authorization", "Idempotency-Key"],
     )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        # Operator bodies and headers may contain confidential registration details.
+        if request.url.path.startswith("/v1/admin/"):
+            errors = [
+                {"loc": error["loc"], "type": error["type"], "msg": error["msg"]}
+                for error in exc.errors()
+            ]
+            return JSONResponse(status_code=422, content={"detail": errors})
+        return await request_validation_exception_handler(request, exc)
 
     @app.get("/health/live", tags=["Health"])
     def live() -> Liveness:
         """Check that the HTTP process can respond."""
         return Liveness()
 
-    @app.get("/health/ready", tags=["Health"], status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
-    def ready() -> CorpusUnavailable:
-        """Answer-serving readiness. The starter has no retrieval adapter."""
-        return CorpusUnavailable()
+    @app.exception_handler(CorpusUnavailableError)
+    async def unavailable(request: Request, exc: CorpusUnavailableError) -> JSONResponse:
+        return JSONResponse(status_code=503, content=CorpusUnavailable().model_dump())
 
-    @app.post("/v1/answers", tags=["Answers"], status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
-    def answer(request: AnswerRequest) -> CorpusUnavailable:
-        """Validate one typed turn. Retrieval will be connected in a later milestone."""
-        return CorpusUnavailable()
+    unavailable_response = {503: {"model": CorpusUnavailable}}
 
+    @app.get("/health/ready", tags=["Health"], responses=unavailable_response)
+    def ready() -> Readiness:
+        """Ready when the configured reader can retrieve a verified policy location."""
+        read_locations(settings.answer_database_url)
+        return Readiness()
+
+    @app.post("/v1/answers", tags=["Answers"], responses=unavailable_response)
+    def answer(request: AnswerRequest) -> PolicyAnswer:
+        """Locate a supported policy section for a typed question."""
+        return answer_question(request, read_locations(settings.answer_database_url))
+
+    app.include_router(admin_sources_router)
     return app
 
 
