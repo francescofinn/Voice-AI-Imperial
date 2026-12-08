@@ -12,6 +12,8 @@ from .answer_models import AnswerRequest
 from .answer_store import CorpusUnavailableError, read_locations
 from .config import Settings
 from .policy_answers import PolicyAnswer, answer_question
+from .source_library import router as source_library_router
+from .source_library_store import SourceReadAdapter, SupabaseSourceReader
 
 
 class Liveness(BaseModel):
@@ -27,10 +29,15 @@ class CorpusUnavailable(BaseModel):
     message: str = "The verified policy locations are currently unavailable."
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, source_reader: SourceReadAdapter | None = None,
+) -> FastAPI:
     settings = settings or Settings()
     app = FastAPI(title="Policy Desk API", version="0.1.0")
     app.state.settings = settings
+    app.state.source_reader = (
+        source_reader if source_reader is not None else SupabaseSourceReader(settings.source_library_database_url)
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
@@ -72,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return answer_question(request, read_locations(settings.answer_database_url))
 
     app.include_router(admin_sources_router)
+    app.include_router(source_library_router)
     return app
 
 

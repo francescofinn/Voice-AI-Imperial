@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     operator_token: SecretStr | None = Field(default=None, min_length=32)
     answer_database_url: SecretStr | None = Field(default=None, min_length=1)
     registry_database_url: SecretStr | None = Field(default=None, min_length=1)
+    source_library_database_url: SecretStr | None = Field(default=None, min_length=1)
+    pilot_library_token: SecretStr | None = Field(default=None, min_length=32)
     supabase_url: AnyHttpUrl | None = None
     supabase_publishable_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
