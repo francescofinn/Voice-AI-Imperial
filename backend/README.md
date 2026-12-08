@@ -96,3 +96,40 @@ From `backend/`, run `.venv/bin/python -m unittest discover -s tests -v`. The HT
 | `POLICY_DESK_TEST_ANSWER_READER_DSN` | Restricted login on the same disposable cluster that inherits the `policy_desk_answer_reader` role. Together with the owner setting this runs an HTTP request through the real database reader, then checks that withdrawing the source takes effect. |
 | `POLICY_DESK_TEST_ADMIN_DSN` | Owner of the disposable registry database with the source-register migration applied. |
 | `POLICY_DESK_TEST_REGISTRY_DSN` | Dedicated registry writer login on that registry database. |
+
+## Read the pilot source library
+
+Apply `supabase/migrations/202612080001_pilot_source_library.sql` after the corpus migration, as the corpus owner, in one transaction. The migration creates a dedicated reader role and leaves existing editions and excerpts unpublished. As the database administrator, create a dedicated login and grant it only the library reader role:
+
+```sql
+CREATE ROLE policy_desk_library_login LOGIN INHERIT;
+\password policy_desk_library_login
+GRANT policy_desk_library_reader TO policy_desk_library_login;
+ALTER ROLE policy_desk_library_login SET default_transaction_read_only = on;
+```
+
+Set `POLICY_DESK_SOURCE_LIBRARY_DATABASE_URL` to that login's direct or session-pooler DSN with TLS for Supabase. Set `POLICY_DESK_PILOT_LIBRARY_TOKEN` to a random secret of 32 characters or more. The backend uses a shared Bearer token for the pilot operator/client group. Keep it out of browser bundles and use HTTPS outside loopback.
+
+A corpus owner sets `source_versions.pilot_published` for each reviewed edition cleared for the pilot. Leave an eligible superseded edition published to preserve its old citations. Withdrawal hides it immediately. Source reuse must be `link_only` or `approved` for metadata. For excerpts, reuse must be `approved` and the owner must set `chunks.pilot_excerpt_approved` after checking the excerpt and locator, including any HTML anchor. The dedicated login uses column grants and row-level security.
+
+With FastAPI running and the same pilot token available in the shell, try:
+
+```sh
+curl -i -H "Authorization: Bearer $POLICY_DESK_PILOT_LIBRARY_TOKEN" \
+  'http://127.0.0.1:8000/v1/sources?limit=1'
+curl -i -G -H "Authorization: Bearer $POLICY_DESK_PILOT_LIBRARY_TOKEN" \
+  --data-urlencode "limit=1" --data-urlencode "cursor=$NEXT_CURSOR" \
+  http://127.0.0.1:8000/v1/sources
+curl -i -H "Authorization: Bearer $POLICY_DESK_PILOT_LIBRARY_TOKEN" \
+  "http://127.0.0.1:8000/v1/sources/$VERSION_ID"
+curl -i -H "Authorization: Bearer $POLICY_DESK_PILOT_LIBRARY_TOKEN" \
+  "http://127.0.0.1:8000/v1/sources/$VERSION_ID/chunks/$CHUNK_ID"
+```
+
+Use the returned `next_cursor` for the second request when present. Use the exact edition and passage UUIDs from reviewed fixtures for the detail requests, including a superseded edition and a mismatched pair. A fresh, healthy library returns an empty list. The HTTP tests use an injected fictional reader and require no cloud credentials.
+
+To exercise the actual migration policies without Supabase or pgvector, run from the repository root against an **empty disposable local PostgreSQL database** as a local administrator. The fixture and role are rolled back.
+
+```sh
+psql "$LOCAL_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f backend/tests/check_source_library_rls.sql
+```

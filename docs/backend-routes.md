@@ -81,6 +81,10 @@ A source ID identifies a policy across editions. A version ID identifies one edi
 | `GET /v1/sources/{version_id}` | Return metadata for the precise eligible version. Return an eligible historical version with `is_current: false` when an older citation is opened. |
 | `GET /v1/sources/{version_id}/chunks/{chunk_id}` | Return the approved excerpt and section for that version and chunk. For PDFs include the printed page label and the one-based viewer page. For HTML include the heading and canonical URL, with a verified fragment when available. |
 
+Each source endpoint requires the pilot Bearer token. Missing or invalid credentials return `401` when pilot access is configured. Missing pilot configuration or an unavailable store returns `503`.
+
+Edition detail uses the same object shape as a list item. Passage detail returns `version_id`, `chunk_id`, `excerpt`, nullable `section` and a `locator`. PDF locators have `kind: "pdf"`, `page_label` and `viewer_page`. HTML locators have `kind: "html"`, `heading` and `url`.
+
 **List contract.** Accept `limit` (1–100, default 20) and an optional opaque `cursor`. Order eligible records by `version_id ASC`. Decode the cursor and seek strictly past its last version ID. Fetch one extra eligible row to determine whether another page exists. Return `next_cursor: null` on the last page. This example uses fictional fixture metadata.
 
 ```json
