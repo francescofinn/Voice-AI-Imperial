@@ -1,13 +1,18 @@
-# FastAPI route inventory
+# Policy Desk API reference
 
-FastAPI exposes five routes covering health, typed answers and operator source registration. The three student-facing source reads are the coworker assignment. The planned voice client will use the same answer format for spoken and typed questions.
+This document specifies the HTTP contracts for service health, policy questions, source citations, voice sessions and corpus administration. Resource identifiers are UUIDs unless described as opaque.
 
-## Implemented student and health routes
+## Health
 
-| Method and path | Caller | Current behaviour |
+| Method and path | Caller | Behaviour |
 | --- | --- | --- |
 | `GET /health/live` | Developer or process monitor | Returns `200 {"status":"ok"}` when FastAPI is running. |
 | `GET /health/ready` | Developer or readiness monitor | Returns `200 {"status":"ready"}` if the restricted reader can load at least one verified section locator. Returns `503` when it cannot. |
+
+## Answers
+
+| Method and path | Caller | Behaviour |
+| --- | --- | --- |
 | `POST /v1/answers` | Text client | Accepts a UUID `turn_id`, a question (1–1,500 characters after trimming) and optional `scope`. Returns `200` with an answer, clarification or unsupported outcome. Invalid requests receive `422`. If the verified corpus cannot be read or is empty, returns `503`. |
 
 ### Example answer
@@ -22,7 +27,7 @@ Send the following JSON to `POST /v1/answers`. Alternatively supply the programm
 }
 ```
 
-The pilot answer for the current reviewed edition has this shape.
+Example response for the reviewed G400 edition.
 
 ```json
 {
@@ -53,7 +58,7 @@ The pilot answer for the current reviewed edition has this shape.
 }
 ```
 
-The service answers location questions for Resits and Progression in the G400 BEng Computing 2026/27 entry cohort. For a supported location question with an unspecified programme or entry cohort, `status` is `clarify` and `text` asks for the missing detail. Send the full question and scope on the next request. Personal eligibility questions, conflicting scopes and questions outside the reviewed coverage receive `unsupported`. Both outcomes return empty `claims` and `citations`. Each answered claim links to its retrieved chunk. The version and document hash identify the cited edition. `release_id` is null until the project publishes versioned corpus releases.
+The service answers location questions for Resits and Progression in the G400 BEng Computing 2026/27 entry cohort. For a supported location question with an unspecified programme or entry cohort, `status` is `clarify` and `text` asks for the missing detail. Send the full question and scope on the next request. Personal eligibility questions, conflicting scopes and questions outside the reviewed coverage receive `unsupported`. Both outcomes return empty `claims` and `citations`. Each answered claim links to its retrieved chunk. The version and document hash identify the cited edition. `release_id` is null when the citation identifies an edition without a corpus release.
 
 Readiness and answer requests share this service-unavailable response:
 
@@ -64,11 +69,11 @@ Readiness and answer requests share this service-unavailable response:
 }
 ```
 
-The current lookup is read-only and stateless. Caller-scoped turn deduplication and conflict detection belong to the planned session layer.
+Answer requests are read-only and stateless. Include the relevant scope with each turn.
 
-## Coworker implementation · source library and citation reads
+## Sources and citations
 
-These three proposed routes form one independent deliverable. The read layer can use synthetic fixtures while the team builds ingestion. The pilot access boundary applies to student-facing reads. All IDs below are UUIDs.
+A source ID identifies a policy across editions. A version ID identifies one edition, and a chunk ID identifies a passage within that edition.
 
 | Method and path | Result |
 | --- | --- |
@@ -98,7 +103,7 @@ These three proposed routes form one independent deliverable. The read layer can
 
 A successful query with zero matching rows returns `200 {"items":[],"next_cursor":null}`. A missing datastore configuration or failed query returns `503`. Invalid UUIDs, malformed cursors or out-of-range limits return `422`. Unknown, unpublished, withdrawn or inaccessible records return the same `404` as a chunk paired with the wrong version ID. Expose only approved excerpts and locators. Keep storage paths, embeddings and review notes private.
 
-## Planned voice routes
+## Voice sessions
 
 | Method and path | Caller and behaviour |
 | --- | --- |
@@ -106,30 +111,40 @@ A successful query with zero matching rows returns `200 {"items":[],"next_cursor
 | `GET /v1/voice/sessions/{session_id}/events` | The owning browser receives a server-sent event stream with turn IDs, status and validated answers with citations. Microphone audio travels on the WebRTC connection. An interrupted turn is cancelled before its response can play. |
 | `DELETE /v1/voice/sessions/{session_id}` | End the owner's upstream call and expire transient context. Repeated teardown of the same owned session can return `204`. The browser also stops its microphone tracks. |
 
-## Implemented operator routes
+## Source registration
 
 Both routes require a configured operator Bearer token and a private PostgreSQL register. Credentials and connection setup are described in the [backend guide](../backend/README.md).
 
-| Method and path | Current behaviour |
+| Method and path | Behaviour |
 | --- | --- |
 | `POST /v1/admin/sources` | Register a canonical HTTPS URL, title, publisher, scope and permitted uses, with optional effective dates and collection flag. Requires a UUID `Idempotency-Key`. Returns `201 {"source_id":"<uuid>"}`, including on a matching retry. A conflicting key or duplicate URL returns 409. |
 | `PATCH /v1/admin/sources/{source_id}` | Correct supplied metadata fields or toggle collection. Returns 200 and the source ID. An unknown source returns 404. A malformed patch or reversed date range returns 422. |
 
 The register treats the configured operator as one identity. Missing or incorrect credentials return 401 once the token is configured. Missing operator configuration or a database failure returns 503. These writes do not create a policy edition, approved excerpt, ingestion job or published release.
 
-## Planned ingestion, review and release routes
+## Ingestion jobs
 
 | Method and path | Operator action and result |
 | --- | --- |
 | `POST /v1/admin/sources/{source_id}/ingestions` | Queue acquisition of the registered URL or an authorised manual upload. Return `202` and a job ID. Record the source hash and pipeline version to reuse completed work on retries. |
 | `GET /v1/admin/ingestions/{job_id}` | Return queued, running, succeeded or failed, with a safe diagnostic and the staged version ID on success. |
+
+## Version review
+
+| Method and path | Operator action and result |
+| --- | --- |
 | `GET /v1/admin/versions/{version_id}` | Inspect provenance, applicable cohort, extraction warnings and sampled locators before review. |
 | `PUT /v1/admin/versions/{version_id}/review` | Record an approve, reject or withdraw decision and reviewer. Withdrawal immediately removes the version from student retrieval and citation reads. |
+
+## Corpus releases
+
+| Method and path | Operator action and result |
+| --- | --- |
 | `POST /v1/admin/releases` | Stage an immutable manifest of approved version IDs and record its QA evidence. Return `201` and a release ID. |
 | `PUT /v1/admin/releases/active` | Atomically select a reviewed release for the pilot. The same operation rolls back to a previously eligible release. Check the expected active release and current eligibility in the transaction. A stale precondition or ineligible member returns `409`. |
 
-## Access and operational boundaries
+## Authentication and retries
 
-- Pilot-facing endpoints should enforce the deployment's chosen pilot identity. Check ownership on every voice operation. Restrict curation to authorised operators and promotion to the designated release owner. Future protected endpoints return `401` for missing or invalid credentials and `403` for a missing role. Return `404` where revealing the resource's existence would disclose another caller's data.
-- For resource-creating commands with side effects, scope the idempotency key to the caller and operation. Replay the original job or result for matching input. Reject a conflicting payload with `409`. Keep corpus activation transactional, including withdrawal and rollback checks.
-- Keep the hybrid-search SQL function, embeddings, parsing, worker retries, model calls, speech validation and Supabase credentials in backend code. Use operational tools for logs and deployment. Run canonical-question evaluations in CI or from a reviewer command. A public search or model-debug endpoint would expose work the answer service already performs.
+Voice sessions belong to the caller who opened them. Source registration requires an operator token. Curation and release promotion require the corresponding operator permissions. For protected resources, missing or invalid credentials yield `401`, insufficient permissions yield `403`, and a resource whose existence is private to another caller yields `404`.
+
+Where an operation accepts an idempotency key, reuse the key with the same input to replay the original result. Reusing it with different input yields `409`.

@@ -13,7 +13,7 @@ python3 -m venv .venv
 .venv/bin/python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open [interactive API docs](http://127.0.0.1:8000/docs) or [the OpenAPI schema](http://127.0.0.1:8000/openapi.json). They describe the **implemented** routes. See the [full route inventory](../docs/backend-routes.md) for proposed endpoints and the source library assignment.
+Open [interactive API docs](http://127.0.0.1:8000/docs) or [the OpenAPI schema](http://127.0.0.1:8000/openapi.json). Use the [API reference](../docs/backend-routes.md) for endpoint contracts and request and response examples.
 
 ## Configuration
 

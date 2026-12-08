@@ -26,7 +26,7 @@ Voice capture, model calls, document indexing and generated advice belong to lat
 
 The first typed answer locates the Resits or Progression section for a BEng Computing student who entered in 2026/27. It returns the document, section, printed page and a direct PDF link. FastAPI reads reviewed citation locations from the existing Supabase corpus. The frontend still runs independently.
 
-The [backend setup guide](backend/README.md) includes a sample question, the read-only database setup and the separate operator source register. The [route inventory](docs/backend-routes.md) covers the five implemented routes and the planned APIs.
+The [backend setup guide](backend/README.md) includes a sample question, the read-only database setup and the separate operator source register. The [route inventory](docs/backend-routes.md) documents endpoints, request parameters, responses and errors.
 
 The next retrieval milestone is to review more editions, verify reuse permissions for excerpts, and test substantive questions across the three policy topics before enabling speech. The deployment target is a Vercel frontend, a FastAPI service with persistent connection support, and Supabase Postgres with pgvector.
 
