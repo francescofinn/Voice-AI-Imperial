@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from .admin_sources import router as admin_sources_router
 from .answer_models import AnswerRequest
 from .answer_store import CorpusUnavailableError, read_locations
+from .generated_answers import GenerationUnavailable, generate_answer, retrieve
 from .config import Settings
 from .policy_answers import PolicyAnswer, answer_question
 from .source_library import router as source_library_router
@@ -27,6 +28,11 @@ class Readiness(BaseModel):
 class CorpusUnavailable(BaseModel):
     code: Literal["corpus_unavailable"] = "corpus_unavailable"
     message: str = "The verified policy locations are currently unavailable."
+
+
+class ModelUnavailable(BaseModel):
+    code: Literal["generation_unavailable"] = "generation_unavailable"
+    message: str = "The answer model is unavailable."
 
 
 def create_app(
@@ -65,17 +71,30 @@ def create_app(
     async def unavailable(request: Request, exc: CorpusUnavailableError) -> JSONResponse:
         return JSONResponse(status_code=503, content=CorpusUnavailable().model_dump())
 
-    unavailable_response = {503: {"model": CorpusUnavailable}}
+    use_model = bool(settings.openai_api_key or settings.answer_model)
+
+    @app.exception_handler(GenerationUnavailable)
+    async def generation_error(request: Request, exc: GenerationUnavailable) -> JSONResponse:
+        return JSONResponse(status_code=503, content=ModelUnavailable().model_dump())
+
+    unavailable_response = {503: {"model": CorpusUnavailable | ModelUnavailable}}
 
     @app.get("/health/ready", tags=["Health"], responses=unavailable_response)
     def ready() -> Readiness:
         """Ready when the configured reader can retrieve a verified policy location."""
-        read_locations(settings.answer_database_url)
+        if use_model:
+            if not settings.answer_model or not settings.openai_api_key:
+                raise GenerationUnavailable()
+            retrieve(settings)
+        else:
+            read_locations(settings.answer_database_url)
         return Readiness()
 
     @app.post("/v1/answers", tags=["Answers"], responses=unavailable_response)
     def answer(request: AnswerRequest) -> PolicyAnswer:
-        """Locate a supported policy section for a typed question."""
+        """Answer a typed question from reviewed policy sources."""
+        if use_model:
+            return generate_answer(request, settings)
         return answer_question(request, read_locations(settings.answer_database_url))
 
     app.include_router(admin_sources_router)

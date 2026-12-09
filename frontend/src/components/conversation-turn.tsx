@@ -84,7 +84,7 @@ export function ConversationTurn({ turn, onRetry }: { turn: Turn; onRetry?: () =
           {(isPreview || turn.state === "error") && <Link className="inline-action" href="/sources">Browse sources</Link>}
           {answer && !isPreview && (
             <>
-              {answer.citations?.length ? <CitationList citations={answer.citations} /> : <p className="muted">Sources were unavailable for this reply.</p>}
+              {answer.citations?.length ? <CitationList citations={answer.citations} /> : answer.status === "answered" && <p className="muted">Sources were unavailable for this reply.</p>}
               <button className="inline-action" type="button" onClick={copyAnswer}><Copy size={15} aria-hidden="true" /> Copy response</button>
               <span className="copy-status" role="status">{copyStatus}</span>
             </>

@@ -1,27 +1,12 @@
-# Policy Desk integration handoff
-
-## Branches checked
-
-`git ls-remote --heads origin` returned `main` at `34c6c04` and `dev_shoaib` at `382247b`. Both matched the local remote-tracking refs. These were the only exposed remote heads at inspection time. Other branches were inspected through Git without checking them out.
-
-| Interface | Implemented in the inspected branches | Handoff needed |
-| --- | --- | --- |
-| Health and typed answers | Both branches expose `GET /health/live`, `GET /health/ready` and `POST /v1/answers`. Valid answer requests and readiness return `503 corpus_unavailable`. Invalid requests return `422`. | Connect retrieval, publish the success schema and confirm client identity and follow-up handling. |
-| Corpus | `dev_shoaib` adds ingestion and approval commands, a Postgres migration and a SQL `hybrid_search` function with year/programme filtering. Search returns approved current source versions and chunk IDs, headings, text, printed labels and viewer page indices. Text search works without vectors. Vector search needs matching embeddings. | Connect this server-side to FastAPI. Keep database access private. Define how reviewed versions are published to the pilot, pinned to a corpus release and served for historical citations. |
-| Sources | The frontend has a static library. `GET /v1/sources`, version detail and chunk detail are documented proposals. | Confirm source and chunk schemas, citation references and the authorization policy before replacing static source data or fetching excerpts. |
-| Voice | The frontend demo animates a waveform and timer with the microphone off. No inspected backend branch implements voice endpoints, session ownership, SDP negotiation or a session event stream. | Implement and confirm the signaling, event and verified audio contracts below. |
-
-The branches have no observed code-level overlap between the corpus implementation and these frontend changes. The runtime integration gaps are more important. The CLI connects using `DATABASE_URL`; FastAPI reserves `POLICY_DESK_SUPABASE_URL` and a publishable key. The migration enables RLS with no public read policies and restricts search RPC execution. The team must choose a least-privilege **server-side** connection appropriate for its FastAPI retrieval path. The migration's approved/current flags do not by themselves implement published-release manifests, historical citation eligibility or pilot roles. OpenAI and Supabase settings remain backend-only. FastAPI currently has origin allowlisting and no user authentication implementation.
+# Policy Desk integration
 
 ## Text setup
 
-Use `npm ci` in `frontend/` and `npm run dev -- --hostname 127.0.0.1`. With no environment variables, answers stay local and clearly labelled Preview. The voice demo and static source library work independently of FastAPI.
+Set `NEXT_PUBLIC_POLICY_DESK_API_URL=http://127.0.0.1:8000` in `frontend/.env.local` when running FastAPI on the same computer as the browser. Restart Next.js after editing it. For deployment, set this variable to the public HTTPS base address of your FastAPI service before building the frontend. The browser appends `/v1/answers`. An unset variable enables local preview mode.
 
-To exercise the starter, set `NEXT_PUBLIC_POLICY_DESK_API_URL=http://127.0.0.1:8000` in `frontend/.env.local` and restart Next.js. See [the frontend env example](.env.example) and [the backend setup guide](../backend/README.md). This public setting accepts an HTTPS base URL or HTTP on loopback, including an optional deployment path prefix. Next.js inlines it at build time, so rebuild for a deployment change. Use the exact frontend origin in FastAPI's `POLICY_DESK_ALLOWED_ORIGINS` if it differs from the defaults. The client currently sends no credentials, refuses redirects, and only sends the question after the student submits it.
+FastAPI uses a configured hosted model to answer from retrieved policy passages. Without model settings it offers a limited rule-based section locator. Both modes use the same public FastAPI URL. Set `POLICY_DESK_ANSWER_DATABASE_URL` on the backend and allow the frontend origin in `POLICY_DESK_ALLOWED_ORIGINS`. Keep credentials server-side. [Backend setup](../backend/README.md)
 
-The client sends `POST /v1/answers` with JSON `turn_id` (UUID), trimmed `question`, and optional `scope` (`programme`, `academic_year`, `entry_cohort`, `study_level`). The UI currently supplies no scope. Each retry reuses the same turn ID. The client distinguishes validation/access errors from retryable failures and times out after 30 seconds. Navigate away to cancel the browser request. Server work already in progress may continue, so server deduplication still matters. With the starter, submit a question and expect an unavailable message and a retry control. The connected mode does not fall back to a simulated answer on an API error.
-
-The route inventory describes `turn_id`, `status` (`answered`, `clarify`, `unsupported`), answer text, claim-to-citation links and a pinned corpus release. No implemented success schema was available. The provisional core decoder uses the JSON field `text` for that documented display text, validates the echoed turn ID and allowed status, and renders text safely. Confirm the exact field name in FastAPI OpenAPI. Replace or extend `decodeAnswer` in `src/lib/api-client.ts` with the agreed wire mapping. Map only approved citation data to the existing presentation model in `src/lib/conversation.ts`. In particular, confirm claim span/reference IDs, source and chunk IDs, release and edition fields, page label versus viewer page, excerpts and link construction. The UI can display structured answers and citation details when the decoder provides them. It currently shows the missing-sources state for decoded text without citations. A frontend follow-up is a new turn; conversation identity/context must be agreed before the client sends extra fields.
+A successful answer includes text and citation metadata. The chat displays the printed page and opens the source at the PDF viewer page. Clarifications and unsupported questions can have empty citation lists. An unavailable corpus returns HTTP 503. [Route contracts](../docs/backend-routes.md)
 
 ## Voice adapter
 

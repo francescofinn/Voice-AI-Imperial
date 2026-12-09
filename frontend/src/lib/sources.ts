@@ -14,13 +14,6 @@ export const sources = [
     scope: "All programmes",
   },
   {
-    title: "Computing programme specification",
-    description: "Page 11 sets out the progression and resit rules for BEng Computing students who entered in 2026/27.",
-    url: "https://www.imperial.ac.uk/media/imperial-college/study/programme-specifications/computing/2627/G400-BEng-Computing-2026-27.pdf#page=11",
-    kind: "PDF · p. 11",
-    scope: "BEng Computing · 2026/27 entry",
-  },
-  {
     title: "Mitigating circumstances guidance",
     description: "Read how to request support, where to submit a claim and what happens after a decision.",
     url: "https://www.imperial.ac.uk/student-records-and-data/for-current-students/undergraduate-and-taught-postgraduate/exams-assessments-and-regulations/mitigating-circumstances/",

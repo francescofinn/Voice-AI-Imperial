@@ -18,7 +18,7 @@ Open the local URL printed by Next.js. The frontend uses the Next.js App Router,
 
 - Type a question or pick a category to fill the composer. Press Enter to send or Shift+Enter for a new line. Chats stay in memory for the current tab and can be reopened with **Search chats**.
 - Use the microphone button in the composer to start and end the simulated **Voice demo**. The waveform animates and the elapsed-time counter runs with the microphone off.
-- Open **Source library** to inspect four official Imperial references. The BEng Computing example links to page 11 and identifies the entry cohort.
+- Open **Source library** to browse general Imperial policy and guidance links. Programme-specific citations appear alongside the relevant chat answer.
 
 Voice capture, model calls, document indexing and generated advice belong to later milestones. Draft questions use ephemeral component state. The demo has no application analytics or database connection.
 
@@ -28,7 +28,7 @@ The first typed answer locates the Resits or Progression section for a BEng Comp
 
 The [backend setup guide](backend/README.md) includes a sample question, the read-only database setup and the separate operator source register. The [route inventory](docs/backend-routes.md) documents endpoints, request parameters, responses and errors.
 
-The next retrieval milestone is to review more editions, verify reuse permissions for excerpts, and test substantive questions across the three policy topics before enabling speech. The deployment target is a Vercel frontend, a FastAPI service with persistent connection support, and Supabase Postgres with pgvector.
+The target RAG pipeline requires embeddings for approved passages and student queries, with pgvector similarity search feeding the answer model. The current generated-answer route uses PostgreSQL full-text search. The next retrieval milestone is to connect vector retrieval, review more editions, verify reuse permissions for excerpts, and test substantive questions across the three policy topics before enabling speech. The deployment target is a Vercel frontend, a FastAPI service with persistent connection support, and Supabase Postgres with pgvector.
 
 ## Frontend checks
 

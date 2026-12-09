@@ -42,6 +42,12 @@ The browser origins setting enables requests from the Next.js development server
 
 The migration pins the verified PDF fingerprint, section markers and page numbers. Changing the document or withdrawing its approval removes the affected citations from the next read. This edition's reuse permission is recorded as unverified, so this pilot supplies navigation metadata. It makes no model calls and needs no embeddings.
 
+## Generate answers from policy passages
+
+Set both `POLICY_DESK_OPENAI_API_KEY` and `POLICY_DESK_ANSWER_MODEL` in the backend environment. Use a model available to your OpenAI project that supports Chat Completions and JSON mode. Apply `supabase/migrations/202612080002_answer_passages.sql` after the corpus, reader and pilot source-library migrations and configure `POLICY_DESK_ANSWER_DATABASE_URL` as above. Restart FastAPI.
+
+The server searches excerpt-approved passages in published, current, reviewed PDFs approved for reuse and sends up to six matching passages, the question and supplied scope to OpenAI. Citations use database IDs and PDF locators. Every generated sentence must reference a retrieved chunk and an exact supporting quotation. This checks attribution; evaluating whether the quotation supports the interpretation remains part of policy QA. An empty eligible corpus or an unavailable model returns 503. With neither model setting configured, the service uses its limited section-location demo.
+
 ## Register and correct candidate sources
 
 These routes are for a trusted operator tool. Registration stores metadata only. Fetching, indexing, rights review and publication are separate steps. A registered source ID identifies the policy across editions. Future citation links use the immutable version ID and chunk ID.

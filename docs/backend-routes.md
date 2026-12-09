@@ -58,7 +58,9 @@ Example response for the reviewed G400 edition.
 }
 ```
 
-The service answers location questions for Resits and Progression in the G400 BEng Computing 2026/27 entry cohort. For a supported location question with an unspecified programme or entry cohort, `status` is `clarify` and `text` asks for the missing detail. Send the full question and scope on the next request. Personal eligibility questions, conflicting scopes and questions outside the reviewed coverage receive `unsupported`. Both outcomes return empty `claims` and `citations`. Each answered claim links to its retrieved chunk. The version and document hash identify the cited edition. `release_id` is null when the citation identifies an edition without a corpus release.
+In section-locator mode, the service answers location questions for Resits and Progression in the G400 BEng Computing 2026/27 entry cohort. For a supported location question with an unspecified programme or entry cohort, `status` is `clarify` and `text` asks for the missing detail. Send the full question and scope on the next request. Personal eligibility questions, conflicting scopes and questions outside the reviewed coverage receive `unsupported`. Both outcomes return empty `claims` and `citations`. Each answered claim links to its retrieved chunk. The version and document hash identify the cited edition. `release_id` is null when the citation identifies an edition without a corpus release.
+
+With an answer model and server-side API key configured, the same route retrieves eligible PDF passages and generates a question-specific answer. Every sentence references a retrieved chunk. Citations are built from source metadata, and programme, cohort, topic, academic year or section can be null when unspecified. An unavailable provider or an invalid model response returns HTTP 503 with code `generation_unavailable`. Insufficient evidence returns `unsupported`.
 
 Readiness and answer requests share this service-unavailable response:
 

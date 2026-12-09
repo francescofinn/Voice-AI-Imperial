@@ -1,4 +1,4 @@
-import type { Answer, QuestionTurn } from "./conversation";
+import type { Answer, Citation, QuestionTurn } from "./conversation";
 
 type AcademicScope = {
   programme?: string;
@@ -36,13 +36,31 @@ function answerEndpoint(base: string): URL {
   return url;
 }
 
+function decodeCitation(value: unknown): Citation {
+  if (!value || typeof value !== "object" ||
+      !("chunk_id" in value) || typeof value.chunk_id !== "string" ||
+      !("title" in value) || typeof value.title !== "string") {
+    throw new AnswerServiceError("The answer service returned an unreadable citation.");
+  }
+  return {
+    id: value.chunk_id,
+    title: value.title,
+    section: "section" in value && typeof value.section === "string" ? value.section : undefined,
+    pageLabel: "page_label" in value && typeof value.page_label === "string" ? value.page_label : undefined,
+    viewerPage: "viewer_page" in value && typeof value.viewer_page === "number" ? value.viewer_page : undefined,
+    academicYear: "academic_year" in value && typeof value.academic_year === "string" ? value.academic_year : undefined,
+    url: "url" in value && typeof value.url === "string" ? value.url : undefined,
+  };
+}
+
 export function decodeAnswer(payload: unknown, turnId: string): Answer {
-  // The route inventory describes these core fields. Map citation fields here once the team publishes their schema.
   if (typeof payload === "object" && payload !== null &&
       "turn_id" in payload && payload.turn_id === turnId &&
       "status" in payload && (payload.status === "answered" || payload.status === "clarify" || payload.status === "unsupported") &&
       "text" in payload && typeof payload.text === "string" && payload.text.trim()) {
-    return { status: payload.status, blocks: [{ kind: "paragraph", text: payload.text }] };
+    const citations = "citations" in payload && Array.isArray(payload.citations)
+      ? payload.citations.map(decodeCitation) : [];
+    return { status: payload.status, blocks: [{ kind: "paragraph", text: payload.text }], citations };
   }
   throw new AnswerServiceError("The answer service returned a response this version of Policy Desk could not read.");
 }

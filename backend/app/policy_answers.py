@@ -26,6 +26,11 @@ class Location(BaseModel):
 
 
 class Citation(Location):
+    topic: str | None = None
+    programme: str | None = None
+    entry_cohort: str | None = None
+    academic_year: str | None = None
+    section: str | None = None
     url: str
 
 

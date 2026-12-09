@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, BookOpen, ClipboardList, GraduationCap, HeartHandshake } from "lucide-react";
+import { ArrowDown, ClipboardList, GraduationCap } from "lucide-react";
 import { ConversationTurn } from "@/components/conversation-turn";
 import { MessageComposer } from "@/components/message-composer";
 import { useChatState } from "@/components/policy-shell";
@@ -12,10 +12,8 @@ import type { QuestionTurn, Turn } from "@/lib/conversation";
 import type { VoiceAdapter, VoiceTurn } from "@/lib/voice-client";
 
 const suggestions = [
-  { topic: "Mitigating circumstances", question: "How do I apply for mitigating circumstances?", icon: HeartHandshake },
-  { topic: "Exams and resits", question: "What happens if I fail an exam?", icon: ClipboardList },
-  { topic: "Academic progression", question: "What are the requirements for progressing to the next academic year?", icon: GraduationCap },
-  { topic: "Course regulations", question: "Where can I find my course regulations?", icon: BookOpen },
+  { topic: "BEng Computing resits", question: "Where are the resit rules for BEng Computing students who entered in 2026/27?", icon: ClipboardList },
+  { topic: "BEng Computing progression", question: "Where are the progression rules for BEng Computing students who entered in 2026/27?", icon: GraduationCap },
 ];
 
 export function AssistantWorkspace({ voiceAdapter }: { voiceAdapter?: VoiceAdapter }) {
