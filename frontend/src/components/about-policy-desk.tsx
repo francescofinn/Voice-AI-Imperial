@@ -2,7 +2,7 @@ import { BookOpen, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { PolicyDocumentLink } from "@/components/policy-document-link";
 import { DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { answersConnected } from "@/lib/api-client";
+import { ChatPrivacyCopy, VoicePrivacyCopy } from "@/components/privacy-copy";
 import { computingProgrammeSpecification } from "@/lib/sources";
 
 function FaqItem({ question, children }: { question: string; children: ReactNode }) {
@@ -45,12 +45,12 @@ export function AboutPolicyDesk() {
           </div>
         </FaqItem>
         <FaqItem question="How is my voice data handled?">
-          <p>The current voice demo simulates a session with the microphone off. It does not request microphone permission or collect, send or store microphone audio.</p>
+          <VoicePrivacyCopy />
         </FaqItem>
         <FaqItem question="Can I rely on Policy Desk for academic decisions?">
           <p>Policy Desk helps you find and understand Imperial’s academic policies. Confirm important decisions against the applicable regulations or with university staff for official advice.</p>
           <p>The pilot answer service locates the Resits and Progression sections for BEng Computing (G400) students who entered in 2026/27. Other programmes, entry cohorts and topics, including individual eligibility questions, are outside its current coverage.</p>
-          <p>{answersConnected ? "Typed questions are sent to the configured Policy Desk service." : "Policy answers are unavailable in this preview."} Chats are held in this tab’s memory.</p>
+          <ChatPrivacyCopy />
         </FaqItem>
       </section>
     </DialogContent>

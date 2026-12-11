@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo, useState, type Dispatch, type React
 import type { Turn } from "@/lib/conversation";
 import type { ChatSummary } from "@/lib/chat-history";
 import { ShellHeader } from "@/components/shell-header";
+import { signedOutSession, type AccountSession } from "@/lib/account-session";
 
 type SavedChat = ChatSummary & {
   draft: string;
@@ -27,8 +28,26 @@ export function useChatState() {
   return state;
 }
 
-export function PolicyShell({ children }: { children: ReactNode }) {
+export function PolicyShell({ children, session = signedOutSession }: {
+  children: ReactNode;
+  session?: AccountSession;
+}) {
   const [expanded, setExpanded] = useState(false);
+  const scope = session.status === "authenticated" ? `account:${session.subject}` : session.status;
+
+  return (
+    <SessionWorkspace key={scope} session={session} expanded={expanded} onToggle={() => setExpanded(value => !value)}>
+      {children}
+    </SessionWorkspace>
+  );
+}
+
+function SessionWorkspace({ children, session, expanded, onToggle }: {
+  children: ReactNode;
+  session: AccountSession;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
@@ -74,7 +93,7 @@ export function PolicyShell({ children }: { children: ReactNode }) {
   return (
     <ChatContext.Provider value={{ draft, setDraft, turns, setTurns, busy, setBusy, chatVersion, setLastActivityAt }}>
       <div className="policy-shell" data-expanded={expanded}>
-        <ShellHeader expanded={expanded} onToggle={() => setExpanded(value => !value)}
+        <ShellHeader session={session} expanded={expanded} onToggle={onToggle}
           chats={chats} activeId={active?.id} busy={busy}
           onNewChat={() => switchChat()} onOpenChat={switchChat} />
         <div className="policy-content">{children}</div>

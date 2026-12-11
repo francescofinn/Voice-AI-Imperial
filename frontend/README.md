@@ -68,3 +68,13 @@ Confirm these details against the deployed application and the provider account 
 - Retention periods and deletion behavior for each data type, including provider defaults and account settings, and what happens when a session ends or disconnects.
 - Which service identities and staff can access each data type, including provider personnel, and how those permissions are enforced.
 - How browser, backend and provider traffic is secured in the deployed system and how remote sessions and transient context are closed or expired.
+## Account and IAM integration
+
+The root layout currently uses the signed-out default. Once the team’s IAM flow is available, wrap `PolicyShell` in a client integration boundary and pass it the current `AccountSession` from `src/lib/account-session.ts`. The type describes frontend state only. It does not specify routes, credentials or a provider. Keep test sessions in the test harness.
+
+- Map resolved IAM sessions to authenticated UI state using a stable, non-secret subject identifier. Report loading when the identity is unresolved, expired when IAM expires it, and error when session verification fails. Keep the same authenticated subject during background refresh only while that session is still valid.
+- Wire actions to the agreed sign-in and sign-out flow. On sign-out or account switch, publish the invalidated or unresolved session promptly, before completing any redirect or asynchronous cleanup. If the invalidated session cannot be revoked, follow the IAM team’s error handling without restoring stale chat state. The keyed workspace discards drafts, active and recent chats, and open account UI on identity changes. Unmounting also invokes the existing request and voice cleanup.
+- Provide profile values from IAM. The current interface shows initials and available fields read-only. Confirm the authoritative profile source, field permissions, and update contract before adding edits or remote avatar URLs.
+- `programme` and `entryCohort` are available on the profile model for a future mapping to `scope.programme` and `scope.entry_cohort` in `POST /v1/answers`. Confirm canonical values and when to send them. Existing answer requests are unchanged.
+
+Confirm with the IAM owner the session source and stable subject, login and logout actions, session refresh, expiry and cross-tab invalidation behavior, profile fields and their edit permissions, approved session transport, and which backend routes require authorisation. Backend services must enforce authorisation independently of the sidebar.
