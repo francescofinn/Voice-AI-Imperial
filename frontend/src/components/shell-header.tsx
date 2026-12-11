@@ -4,9 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BookOpen, CircleHelp, MessageSquare, Plus } from "lucide-react";
+import { AboutPolicyDesk } from "@/components/about-policy-desk";
 import { ChatSearch } from "@/components/chat-search";
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { answersConnected } from "@/lib/api-client";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import type { ChatSummary } from "@/lib/chat-history";
 
 type SidebarProps = {
@@ -73,16 +73,7 @@ export function ShellHeader({ expanded, onToggle, chats, activeId, busy, onNewCh
             <DialogTrigger className="sidebar-action" aria-label="Help and information" title="Help and information">
               <CircleHelp size={20} aria-hidden="true" /><span>Help</span>
             </DialogTrigger>
-            <DialogContent className="about-dialog">
-              <DialogTitle>About Policy Desk</DialogTitle>
-              <DialogDescription>A student-built prototype for exploring Imperial’s academic policies.</DialogDescription>
-              <div className="about-details">
-                <h3>Text and voice</h3>
-                <p>{answersConnected ? "Typed questions are sent to the configured Policy Desk service. Chats are held in this tab’s memory." : "Chats are held in this tab’s memory."} The voice demo simulates a session with the microphone off.</p>
-                <h3>Verifying guidance</h3>
-                <p>Check official documents in the source library and confirm important decisions with university staff.</p>
-              </div>
-            </DialogContent>
+            <AboutPolicyDesk />
           </Dialog>
         </div>
       </div>

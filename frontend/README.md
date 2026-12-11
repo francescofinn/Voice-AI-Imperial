@@ -53,3 +53,18 @@ The redesign passed `npm run typecheck` and `npm run build`. Edge smoke checks p
 - With fictional data, exercise pending and error turns, multiline response blocks, with and without citations, and a malformed source URL. The public preview only supplies its local completion state. Live service failures, real citations and clipboard behavior for generated answers require further integration testing.
 - No frontend lint or test scripts are defined in `package.json`. PyCharm reports the existing Tailwind `@theme` directive as an unknown CSS rule. The production compiler accepts it. The browser checks are smoke tests and do not establish formal WCAG conformance.
 
+## Voice privacy copy for the completed application
+
+The current app runs a simulation with no microphone capture. The separate WebRTC client requires a secure browser context, requests microphone permission when a live session starts and stops local microphone tracks on teardown. The homepage supplies no live voice adapter. The repository includes an intended voice route contract and optional provider settings, but no wired provider session or deployment configuration that establishes end-to-end data handling.
+
+Draft for team review before publication:
+
+> Policy Desk accesses your microphone only after you grant permission and initiate a voice session. Your audio is processed in real time through a secure connection to generate responses, rather than being permanently stored as a voice recording. Microphone access ends when you terminate the voice session, and access to any temporarily processed data is restricted to authorised services and personnel responsible for operating the system.
+
+Confirm these details against the deployed application and the provider account configuration before publishing that wording.
+
+- Which provider and services process audio or transcripts, and in which regions processing and storage occur, including any media relays.
+- Whether the application, hosting infrastructure or provider stores raw audio, transcripts or derived data in buffers, logs, monitoring systems or backups.
+- Retention periods and deletion behavior for each data type, including provider defaults and account settings, and what happens when a session ends or disconnects.
+- Which service identities and staff can access each data type, including provider personnel, and how those permissions are enforced.
+- How browser, backend and provider traffic is secured in the deployed system and how remote sessions and transient context are closed or expired.

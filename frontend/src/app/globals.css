@@ -335,9 +335,36 @@ button:not(:disabled), summary { cursor: pointer; }
 .about-dialog { max-height: calc(100dvh - 32px); overflow: auto; border-color: var(--line); padding: 26px; border-radius: 15px; }
 .about-dialog [data-slot="dialog-title"] { font-size: 1.32rem; letter-spacing: -.03em; padding-right: 27px; }
 .about-dialog > [data-slot="dialog-close"] { display: grid; place-items: center; width: 40px; height: 40px; top: 8px; right: 8px; }
-.about-details { color: var(--muted); border-top: 1px solid var(--line); }
-.about-details h3 { font-weight: 620; margin-top: 12px; color: var(--ink); }
-.about-details p { font-size: .9rem; line-height: 1.55; }
+.policy-about-dialog { width: min(calc(100% - 2rem), 36rem); max-width: none; padding: clamp(16px, 4vw, 26px); overscroll-behavior: contain; }
+.policy-faq { min-width: 0; }
+.policy-faq h2 { margin-bottom: 8px; font-size: .95rem; font-weight: 650; }
+.policy-faq-item { border: 1px solid var(--line); border-radius: 10px; }
+.policy-faq-item + .policy-faq-item { margin-top: 6px; }
+.policy-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  list-style: none;
+  cursor: pointer;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.policy-faq-item summary::-webkit-details-marker { display: none; }
+.policy-faq-item summary:hover { background: #f5f7fd; }
+.policy-faq-item summary svg { flex-shrink: 0; color: var(--muted); }
+.policy-faq-item[open] summary { color: var(--blue); }
+.policy-faq-item[open] summary svg { transform: rotate(180deg); }
+.policy-faq-answer { padding: 0 12px 12px; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+.policy-faq-answer p + p { margin-top: 8px; }
+.policy-faq-example { padding: 12px; border-radius: 8px; background: #f5f7fd; }
+.policy-faq-example h3 { margin-bottom: 6px; color: var(--blue); font-weight: 650; }
+.policy-faq-example strong { color: var(--ink); }
+.policy-faq-example .inline-action { margin-top: 8px; }
+.policy-faq-example .inline-action svg { flex-shrink: 0; }
 
 .library-page { padding-block: 32px 48px; }
 .library-page h1 { margin: 12px 0; }
