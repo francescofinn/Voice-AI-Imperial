@@ -58,7 +58,7 @@ Example response for the reviewed G400 edition.
 }
 ```
 
-The service answers location questions for Resits and Progression in the G400 BEng Computing 2026/27 entry cohort. For a supported location question with an unspecified programme or entry cohort, `status` is `clarify` and `text` asks for the missing detail. Send the full question and scope on the next request. Personal eligibility questions, conflicting scopes and questions outside the reviewed coverage receive `unsupported`. Both outcomes return empty `claims` and `citations`. Each answered claim links to its retrieved chunk. The version and document hash identify the cited edition. `release_id` is null when the citation identifies an edition without a corpus release.
+The default locator answers location questions for Resits and Progression in the G400 BEng Computing 2026/27 entry cohort. For a supported location question with an unspecified programme or entry cohort, `status` is `clarify` and `text` asks for the missing detail. Send the full question and scope on the next request. Personal eligibility questions, conflicting scopes and questions outside the reviewed coverage receive `unsupported`. Both outcomes return empty `claims` and `citations`. Each answered claim links to its retrieved chunk. The version and document hash identify the cited edition. `release_id` is null when the citation identifies an edition without a corpus release.
 
 Readiness and answer requests share this service-unavailable response:
 
@@ -70,6 +70,10 @@ Readiness and answer requests share this service-unavailable response:
 ```
 
 Answer requests are read-only and stateless. Include the relevant scope with each turn.
+
+### Optional generated answers
+
+When local or hosted generation is enabled, the same request searches approved current PDF passages. Each answered claim links to a retrieved chunk. Topic, programme, cohort, academic year and section can be null on generated citations. No matches or rejected evidence returns `unsupported`. A missing or empty passage view returns `503 corpus_unavailable`. Model configuration, transport and malformed output failures return `503 generation_unavailable`. Readiness checks the passage view and configuration. Inference runs on answer requests.
 
 ## Sources and citations
 

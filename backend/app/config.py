@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import AnyHttpUrl, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -26,6 +27,7 @@ class Settings(BaseSettings):
     supabase_url: AnyHttpUrl | None = None
     supabase_publishable_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
+    answer_provider: Literal["openai", "local"] = "openai"
     answer_model: str | None = None
     embedding_model: str | None = None
     realtime_model: str | None = None

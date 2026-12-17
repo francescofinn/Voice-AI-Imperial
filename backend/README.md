@@ -19,7 +19,7 @@ Open [interactive API docs](http://127.0.0.1:8000/docs) or [the OpenAPI schema](
 
 `app/config.py` defines the settings. To override the local defaults, copy `.env.example` to `.env` in this directory. Environment variables take precedence over that file. Restart the process after editing settings. Keep actual keys in the ignored local file or the deployment secret store. The example contains only placeholders.
 
-The browser origins setting enables requests from the Next.js development server on port 3000. Add the exact origin of any other preview you use. The reserved Supabase URL and publishable key will be used by the planned reader under row-level security. The hosted AI key and model IDs are reserved for later integrations. Supplying any of these settings alone does not activate retrieval or voice.
+The browser origins setting enables requests from the Next.js development server on port 3000. Add the exact origin of any other preview you use. The reserved Supabase URL and publishable key will be used by the planned reader under row-level security. The default locator uses the verified locations view. See the model setup below to enable generated answers.
 
 ## Connect the answer reader
 
@@ -133,3 +133,32 @@ To exercise the actual migration policies without Supabase or pgvector, run from
 ```sh
 psql "$LOCAL_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f backend/tests/check_source_library_rls.sql
 ```
+
+## Try a local model with a fictional policy
+
+From the repository root, activate the backend environment and install the server on a Mac with Homebrew. The first launch downloads the Qwen2.5 0.5B Instruct Q4_K_M weights (about 491 MB). The model runs on the Mac. The alias identifies the loaded model to FastAPI.
+
+```sh
+conda activate policy-desk
+python -m pip install -r backend/requirements-dev.txt
+brew install llama.cpp
+llama-server -hf Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M --alias policy-local --host 127.0.0.1 --port 8080 -c 32768 -np 1
+```
+
+Keep the server running. From a second terminal in the repository root, run the live test.
+
+```sh
+conda activate policy-desk
+cd backend
+RUN_LOCAL_MODEL=1 python -m unittest discover -s tests -p test_local_model.py -v
+```
+
+The live case posts a question through FastAPI to the real local model. It replaces the database search with one fictional handbook passage, prints the response and checks for 15 March and the correct passage ID. It needs no database credentials. The ordinary test suite skips this live case.
+
+## Use generated answers with the policy database
+
+Apply `supabase/migrations/202612080002_answer_passages.sql` as the owner after the corpus, answer reader and pilot library migrations. Configure `POLICY_DESK_ANSWER_DATABASE_URL` with the restricted answer reader described above. At least one current, reviewed, pilot-published PDF must have approved reuse and an approved passage with a page locator. The query searches up to six passages by keyword and filters by academic year when provided. Programme and entry cohort contribute search terms. They are not strict filters.
+
+For local generation add `POLICY_DESK_ANSWER_PROVIDER=local` to `backend/.env` and run the server above. For hosted generation select `openai` and set `POLICY_DESK_ANSWER_MODEL` and `POLICY_DESK_OPENAI_API_KEY`. Hosted mode sends the question, scope and passage text to OpenAI. Use only data cleared for that provider. With the default provider and no answer model configured, the original section locator runs.
+
+Restart FastAPI from `backend/` with `python -m uvicorn app.main:app --reload`. Use POST /v1/answers in http://127.0.0.1:8000/docs with a question about an approved passage. Readiness checks database availability and configuration. A real answer request tests inference. No matching evidence returns unsupported. Provider failures return 503 generation_unavailable. Each generated claim references a retrieved passage and must supply a matching quote. Review the interpretation separately, especially for exceptions and cohort-specific rules.
