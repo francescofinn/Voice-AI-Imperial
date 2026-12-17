@@ -28,4 +28,9 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     answer_model: str | None = None
     embedding_model: str | None = None
+    cloudflare_account_id: str | None = Field(default=None, pattern=r"^[a-fA-F0-9]{32}$")
+    cloudflare_api_token: SecretStr | None = Field(default=None, min_length=1)
+    transcription_model: str = Field(
+        default="@cf/openai/whisper-large-v3-turbo", pattern=r"^@cf/[a-z0-9-]+/[a-z0-9.-]+$"
+    )
     realtime_model: str | None = None
