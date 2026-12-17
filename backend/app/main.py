@@ -14,6 +14,7 @@ from .config import Settings
 from .policy_answers import PolicyAnswer, answer_question
 from .source_library import router as source_library_router
 from .source_library_store import SourceReadAdapter, SupabaseSourceReader
+from .transcription_routes import router as transcription_router
 
 
 class Liveness(BaseModel):
@@ -80,6 +81,7 @@ def create_app(
 
     app.include_router(admin_sources_router)
     app.include_router(source_library_router)
+    app.include_router(transcription_router)
     return app
 
 
