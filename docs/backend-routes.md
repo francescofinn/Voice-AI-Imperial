@@ -107,6 +107,12 @@ Edition detail uses the same object shape as a list item. Passage detail returns
 
 A successful query with zero matching rows returns `200 {"items":[],"next_cursor":null}`. A missing datastore configuration or failed query returns `503`. Invalid UUIDs, malformed cursors or out-of-range limits return `422`. Unknown, unpublished, withdrawn or inaccessible records return the same `404` as a chunk paired with the wrong version ID. Expose only approved excerpts and locators. Keep storage paths, embeddings and review notes private.
 
+## Recorded question transcription
+
+`POST /v1/transcriptions` accepts a raw `audio/wav` body containing mono 16-bit PCM sampled at 16 kHz, up to 60 seconds and 1,924,096 bytes including headers. A successful response is `200 {"text":"Where are the resit rules?"}` with `Cache-Control: no-store`. The user can edit the text before submitting it separately to the answers endpoint.
+
+Oversized audio returns 413, unsupported content type 415, invalid WAV or no detected speech 422, and missing configuration or provider failure 503. Cloudflare credentials stay on the backend.
+
 ## Voice sessions
 
 | Method and path | Caller and behaviour |

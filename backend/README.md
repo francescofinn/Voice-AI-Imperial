@@ -133,3 +133,16 @@ To exercise the actual migration policies without Supabase or pgvector, run from
 ```sh
 psql "$LOCAL_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f backend/tests/check_source_library_rls.sql
 ```
+
+## Recorded questions with Cloudflare Whisper
+
+Install `python -m pip install -r requirements-dev.txt` from `backend/`. Use the Workers AI dashboard to create a scoped token and copy the account ID. Set `POLICY_DESK_CLOUDFLARE_ACCOUNT_ID` and `POLICY_DESK_CLOUDFLARE_API_TOKEN` in the ignored `backend/.env` or the deployment secret store. The default model is `@cf/openai/whisper-large-v3-turbo`. Restart FastAPI after changes. Transcription works independently of the answer database.
+
+Run the offline tests and then optionally send a short, non-sensitive recording to the live provider. The second command uses the configured account's Workers AI quota.
+
+```sh
+python -m unittest discover -s tests -p test_transcription.py -v
+curl -i -H 'Content-Type: audio/wav' --data-binary @question.wav http://127.0.0.1:8000/v1/transcriptions
+```
+
+For browser dictation set `NEXT_PUBLIC_POLICY_DESK_API_URL=http://127.0.0.1:8000` in `frontend/.env.local` and restart Next.js. Use HTTPS or loopback, allow microphone access, speak and press Stop. The transcript should append to the editable question. Verify that Cancel discards a recording and navigating away releases the microphone. The browser sends recorded speech to FastAPI, which forwards it to Cloudflare. The application processes audio in memory. The pilot endpoint accepts unauthenticated requests, so apply access and rate limits at the deployment gateway before exposing it publicly.

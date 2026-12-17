@@ -17,10 +17,10 @@ Open the local URL printed by Next.js. The frontend uses the Next.js App Router,
 ## Try it
 
 - Type a question or pick a category to fill the composer. Press Enter to send or Shift+Enter for a new line. Chats stay in memory for the current tab and can be reopened with **Search chats**.
-- Use the microphone button in the composer to start and end the simulated **Voice demo**. The waveform animates and the elapsed-time counter runs with the microphone off.
+- The standalone preview simulates voice with the microphone off. With the [Cloudflare transcription setup](backend/README.md#recorded-questions-with-cloudflare-whisper), press the microphone to dictate, then stop and review the draft before sending.
 - Open **Source library** to inspect four official Imperial references. The BEng Computing example links to page 11 and identifies the entry cohort.
 
-Voice capture, model calls, document indexing and generated advice belong to later milestones. Draft questions use ephemeral component state. The demo has no application analytics or database connection.
+Live conversational voice and spoken replies are separate from recorded dictation. Draft questions use ephemeral component state. The demo has no application analytics or database connection.
 
 ## FastAPI backend
 
