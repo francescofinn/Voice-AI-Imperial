@@ -19,7 +19,7 @@ export class AnswerServiceError extends Error {
 const backendUrl = process.env.NEXT_PUBLIC_POLICY_DESK_API_URL?.trim();
 export const answersConnected = Boolean(backendUrl);
 
-function answerEndpoint(base: string): URL {
+function apiEndpoint(base: string, route: string): URL {
   const invalid = "The answer service URL is invalid. Contact the Policy Desk project team.";
   let url: URL;
   try {
@@ -32,7 +32,7 @@ function answerEndpoint(base: string): URL {
       (url.protocol !== "https:" && !(loopback && url.protocol === "http:"))) {
     throw new AnswerServiceError(invalid);
   }
-  url.pathname = url.pathname.replace(/\/$/, "") + "/v1/answers";
+  url.pathname = url.pathname.replace(/\/$/, "") + route;
   return url;
 }
 
@@ -63,7 +63,7 @@ export async function requestAnswer(
     };
   }
 
-  const endpoint = answerEndpoint(backendUrl);
+  const endpoint = apiEndpoint(backendUrl, "/v1/answers");
   const timeout = AbortSignal.timeout(30000);
   let response: Response;
   try {
@@ -100,4 +100,18 @@ export async function requestAnswer(
     throw new AnswerServiceError("Policy answers are temporarily unavailable. You can retry or browse the official sources.", true);
   }
   throw new AnswerServiceError("The answer service could not complete this request.");
+}
+
+// Only the backend holds the Cloudflare credentials.
+export async function transcribeRecording(audio: Blob, signal: AbortSignal): Promise<string> {
+  if (!backendUrl) throw new Error("Transcription is unavailable.");
+  const response = await fetch(apiEndpoint(backendUrl, "/v1/transcriptions"), {
+    method: "POST", body: audio, signal: AbortSignal.any([signal, AbortSignal.timeout(35000)]),
+    redirect: "error", credentials: "omit", cache: "no-store",
+  });
+  if (response.status === 422) return "";
+  if (!response.ok) throw new Error("Transcription failed.");
+  const result = await response.json();
+  if (typeof result?.text !== "string") throw new Error("Invalid transcript.");
+  return result.text.trim();
 }

@@ -3,6 +3,8 @@
 import { ArrowUp, Mic, Square } from "lucide-react";
 import { useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
+import { answersConnected } from "@/lib/api-client";
+import { useDictation } from "@/components/dictation";
 import { VoiceSession } from "@/components/voice-session";
 import { LiveVoiceControl } from "@/components/live-voice-control";
 import type { VoiceAdapter, VoiceTurn } from "@/lib/voice-client";
@@ -18,7 +20,15 @@ export function MessageComposer({ input, draft, busy, onDraft, onSend, onInputFo
   onVoiceTurn: (turn: VoiceTurn) => void;
 }) {
   const [voiceActive, setVoiceActive] = useState(false);
-  const canSend = Boolean(draft.trim()) && !busy;
+  // Append to the latest draft, including edits made during transcription.
+  const dictation = useDictation(text => {
+    const value = [draft.trimEnd(), text].filter(Boolean).join(" ");
+    if (value.length > 1500) return false;
+    onDraft(value);
+    input.current?.focus();
+    return true;
+  });
+  const canSend = Boolean(draft.trim()) && !busy && !dictation.active;
 
   return (
     <div className="composer-area">
@@ -42,21 +52,25 @@ export function MessageComposer({ input, draft, busy, onDraft, onSend, onInputFo
           }}
         />
         <div className="composer-actions">
-          <button className="voice-toggle demo-toggle" type="button" aria-expanded={voiceActive}
+          {answersConnected ? dictation.button : <button className="voice-toggle demo-toggle" type="button" aria-expanded={voiceActive}
             aria-label={voiceActive ? "End voice demo" : "Voice demo"}
             title={voiceActive ? "End voice demo" : "Voice demo"}
             aria-controls="voice-preview" onClick={() => setVoiceActive(!voiceActive)}>
             {voiceActive ? <Square size={15} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
-          </button>
+          </button>}
           <Button size="icon" className="send-question" type="submit" disabled={!canSend} aria-label="Send question">
             <ArrowUp aria-hidden="true" />
           </Button>
         </div>
       </form>
+      {dictation.notice && <div className="voice-session" role="status">
+        <span>{dictation.notice}</span>
+        {dictation.active && <button type="button" className="underline" onClick={dictation.cancel}>Cancel</button>}
+      </div>}
       <div id="voice-preview" hidden={!voiceActive}>
         {voiceActive && <VoiceSession />}
       </div>
-      {voiceAdapter && <LiveVoiceControl adapter={voiceAdapter} onTurn={onVoiceTurn} disabled={voiceActive} />}
+      {voiceAdapter && <LiveVoiceControl adapter={voiceAdapter} onTurn={onVoiceTurn} disabled={voiceActive || dictation.active} />}
       <div className="sr-only" role="status">{voiceActive ? "Simulated voice session started. Microphone off." : ""}</div>
       <p className="trust-note">Verify important academic decisions with official Imperial sources or university staff.</p>
     </div>
