@@ -169,9 +169,14 @@ button:not(:disabled), summary { cursor: pointer; }
 .account-menu-item[data-highlighted] { background: var(--tint); color: var(--blue); }
 .account-menu-item[data-disabled] { opacity: .55; cursor: default; }
 .account-profile, .account-privacy { border-top: 1px solid var(--line); padding-top: 14px; font-size: .9rem; }
-.account-profile { display: grid; gap: 14px; }
+.about-dialog.account-dialog { padding: clamp(16px, 4vw, 26px); overscroll-behavior: contain; }
+.account-profile { display: grid; gap: 18px; }
+.account-identity { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+.account-identity > div { display: grid; gap: 2px; min-width: 0; }
+.account-identity strong { color: var(--navy); font-size: 1rem; font-weight: 650; }
+.account-identity > div span { color: var(--muted); font-size: .85rem; }
 .account-profile .account-avatar { width: 48px; height: 48px; font-size: 1rem; }
-.account-profile dl { display: grid; gap: 12px; }
+.account-profile dl { display: grid; gap: 12px; padding: 14px; border-radius: 12px; background: var(--paper); }
 .account-profile dt { color: var(--muted); font-size: .8rem; }
 .account-profile dd { overflow-wrap: anywhere; font-weight: 550; }
 .account-privacy h3 { font-weight: 650; margin-bottom: 4px; }

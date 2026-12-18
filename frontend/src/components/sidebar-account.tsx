@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { ChevronDown, LogIn, LogOut, RefreshCw, Shield, UserRound } from "lucide-react";
+import { ChevronUp, LogIn, LogOut, RefreshCw, Shield, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { ChatPrivacyCopy, VoicePrivacyCopy } from "@/components/privacy-copy";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -22,22 +22,28 @@ function AccountAvatar({ name }: { name?: string }) {
 
 function ProfileDetails({ profile }: { profile: AccountProfile }) {
   const fields = [
-    ["Full name", profile.fullName],
-    ["Email address", profile.email],
     ["Degree programme", profile.programme],
+    ["Study level", profile.studyLevel && { undergraduate: "Undergraduate", postgraduate: "Postgraduate" }[profile.studyLevel]],
     ["Academic entry cohort", profile.entryCohort],
-  ].filter(([, value]) => value);
+  ].filter(([, value]) => value?.trim());
 
   return (
     <div className="account-profile">
-      <AccountAvatar name={profile.fullName} />
-      {fields.length ? (
+      <div className="account-identity">
+        <AccountAvatar name={profile.fullName} />
+        <div>
+          {profile.fullName && <strong>{profile.fullName}</strong>}
+          {profile.email && <span>{profile.email}</span>}
+          {!profile.fullName && !profile.email && <span>Signed in</span>}
+        </div>
+      </div>
+      {fields.length > 0 && (
         <dl>
           {fields.map(([label, value]) => (
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
           ))}
         </dl>
-      ) : <p>Your session did not provide any profile details.</p>}
+      )}
     </div>
   );
 }
@@ -49,7 +55,11 @@ export function SidebarAccount({ session }: { session: AccountSession }) {
   const [panel, setPanel] = useState<AccountPanel>();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const profile = session.status === "authenticated" ? session.profile : undefined;
+  const profile = session.status === "authenticated" ? {
+    ...session.profile,
+    fullName: session.profile.fullName?.trim(),
+    email: session.profile.email?.trim(),
+  } : undefined;
   const label = session.status === "loading" ? "Checking session…"
     : session.status === "error" ? "Account unavailable"
     : profile ? profile.fullName || "Signed in" : "Sign in";
@@ -78,7 +88,7 @@ export function SidebarAccount({ session }: { session: AccountSession }) {
             <strong>{label}</strong>
             {profile && <small>My account</small>}
           </span>
-          <ChevronDown className="account-chevron" size={15} aria-hidden="true" />
+          <ChevronUp className="account-chevron" size={15} aria-hidden="true" />
         </Dropdown.Trigger>
         <Dropdown.Portal>
           <Dropdown.Content className="account-menu" side="top" align="start" sideOffset={8} collisionPadding={12}

@@ -2,6 +2,7 @@ export type AccountProfile = Readonly<{
   fullName?: string;
   email?: string;
   programme?: string;
+  studyLevel?: "undergraduate" | "postgraduate";
   entryCohort?: string;
 }>;
 
